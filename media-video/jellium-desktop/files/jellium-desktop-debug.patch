@@ -1,0 +1,10 @@
+--- a/src/xtask/src/build.rs	2026-09-27 02:27:06.310036146 +0200
++++ b/src/xtask/src/build.rs	2026-09-27 02:27:15.874648654 +0200
+@@ -24,7 +24,6 @@
+     let manifest = paths::workspace_manifest();
+     let mut cmd = Command::new("cargo");
+     cmd.arg("build")
+-        .arg("--release")
+         .arg("--bin")
+         .arg("jellium-desktop")
+         .arg("--manifest-path")
