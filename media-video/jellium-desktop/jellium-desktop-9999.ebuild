@@ -6,93 +6,76 @@ DESCRIPTION="A Jellyfin Desktop Client"
 HOMEPAGE="https://github.com/andrewrabert/${PN}"
 
 if [[ ${PV} == *9999* ]]; then
-  EGIT_REPO_URI="https://github.com/andrewrabert/${PN}.git"
-  EGIT_SUBMODULES=()
-  inherit git-r3
+	EGIT_REPO_URI="https://github.com/andrewrabert/${PN}.git"
+	# third_party/mpv is only built on macOS/Windows; Linux uses system libmpv
+	EGIT_SUBMODULES=()
+	inherit git-r3
 else
-  SRC_URI="https://github.com/andrewrabert/${PN}/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
-  KEYWORDS="~amd64"
-  S="${WORKDIR}"/${PN}-${PV}
+	SRC_URI="https://github.com/andrewrabert/${PN}/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
+	KEYWORDS="~amd64"
+	S="${WORKDIR}/${PN}-${PV}"
 fi
 
-LICENSE="MIT ASL-2.0"
+# GPL-2 for the app, BSD for the bundled prebuilt CEF
+LICENSE="GPL-2 BSD"
 SLOT="0"
-
-IUSE="+mpv +wayland +X"
+IUSE="+kde"
 
 RDEPEND="
-    X? (
-      x11-libs/libX11
-      x11-libs/libxcb
-    )
-    wayland? ( dev-libs/wayland )
-    mpv? ( media-video/mpv )
-    dev-libs/openssl
+	dev-libs/openssl:=
+	dev-libs/wayland
+	media-video/mpv:=[libmpv]
+	x11-libs/libX11
+	x11-libs/libxcb:=
+	x11-libs/libxkbcommon[X]
+"
+DEPEND="${RDEPEND}"
+BDEPEND="
+	llvm-core/clang
+	virtual/pkgconfig
 "
 
-DEPEND="
-    ${RDEPEND}
-    dev-lang/rust
-"
-
-PATCHES=(
-  "${FILESDIR}/${PN}-fix-hardcoded-libdir.patch"
-)
+# CEF is downloaded as prebuilt binaries by `cargo xtask fetch-cef`
+QA_PREBUILT="opt/${PN}/*.so* opt/${PN}/*.bin"
 
 src_unpack() {
-  export CARGO_MANIFEST_PATH="src/Cargo.toml"
-  if ! use mpv; then
-    EGIT_SUBMODULES+=('mpv')
-  fi
+	if [[ ${PV} == *9999* ]]; then
+		git-r3_src_unpack
+		# cargo fetch runs in the cwd; the workspace manifest is src/Cargo.toml
+		pushd "${S}/src" >/dev/null || die
+		cargo_live_src_unpack
+		popd >/dev/null || die
+	else
+		cargo_src_unpack
+	fi
 
-  if [[ "${PV}" == 9999 ]]; then
-    git-r3_src_unpack
-    OLD_S="${S}"
-    S="${S}/src"
-    cargo_live_src_unpack
-    S="${OLD_S}"
-  else
-    cargo_src_unpack
-  fi
-
-  cd "${S}" || die
-  cargo xtask fetch-cef || die
+	cd "${S}" || die
+	cargo xtask fetch-cef || die
 }
 
 src_compile() {
-  cd "${S}" || die
-  cargo xtask build \
-    --external-mpv /usr \
-    --out build || die
+	local args=( --out build )
+	use kde || args+=( --no-kde-palette )
+	cargo xtask build "${args[@]}" || die
 }
 
 src_install() {
-  cd "${S}" || die
-  local cefdir="/opt/${PN}"
+	local dir="/opt/${PN}"
 
-  # Main binary + CEF shared libs (need to stay executable)
-  exeinto "${cefdir}"
-  doexe build/${PN}
-  doexe build/libcef.so
-  doexe build/libEGL.so
-  doexe build/libGLESv2.so
-  doexe build/libvk_swiftshader.so
-  doexe build/libvulkan.so.1
+	# Main binary + CEF shared libs (rpath is $ORIGIN, so keep them together)
+	exeinto "${dir}"
+	doexe build/${PN} build/*.so*
 
-  # CEF data/resource files
-  insinto "${cefdir}"
-  doins build/chrome_100_percent.pak
-  doins build/chrome_200_percent.pak
-  doins build/resources.pak
-  doins build/icudtl.dat
-  doins build/v8_context_snapshot.bin
+	# CEF data/resource files
+	insinto "${dir}"
+	doins build/*.pak build/*.dat build/*.bin
+	doins -r build/locales
+	[[ -d build/mpv ]] && doins -r build/mpv
 
-  # Locale paks
-  insinto "${cefdir}/locales"
-  doins build/locales/*.pak
+	dosym -r "${dir}/${PN}" /usr/bin/${PN}
 
-  dosym /opt/${PN}/${PN} /usr/bin/${PN}
-
-  doicon -s scalable resources/linux/net.nullsum.JelliumDesktop.svg
-  domenu resources/linux/net.nullsum.JelliumDesktop.desktop
+	doicon -s scalable resources/linux/net.nullsum.JelliumDesktop.svg
+	domenu resources/linux/net.nullsum.JelliumDesktop.desktop
+	insinto /usr/share/metainfo
+	doins resources/linux/net.nullsum.JelliumDesktop.metainfo.xml
 }

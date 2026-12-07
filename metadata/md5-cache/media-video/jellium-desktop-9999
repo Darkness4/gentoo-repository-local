@@ -1,15 +1,15 @@
-BDEPEND=|| ( >=dev-lang/rust-bin-1.90.0:* >=dev-lang/rust-1.90.0:* ) >=dev-vcs/git-1.8.2.1[curl]
+BDEPEND=llvm-core/clang virtual/pkgconfig || ( >=dev-lang/rust-bin-1.90.0:* >=dev-lang/rust-1.90.0:* ) >=dev-vcs/git-1.8.2.1[curl]
 DEFINED_PHASES=compile configure install postinst postrm preinst setup test unpack
-DEPEND=X? ( x11-libs/libX11 x11-libs/libxcb ) wayland? ( dev-libs/wayland ) mpv? ( media-video/mpv ) dev-libs/openssl dev-lang/rust
+DEPEND=dev-libs/openssl:= dev-libs/wayland media-video/mpv:=[libmpv] x11-libs/libX11 x11-libs/libxcb:= x11-libs/libxkbcommon[X]
 DESCRIPTION=A Jellyfin Desktop Client
 EAPI=8
 HOMEPAGE=https://github.com/andrewrabert/jellium-desktop
 IDEPEND=dev-util/desktop-file-utils x11-misc/shared-mime-info
 INHERIT=cargo desktop xdg git-r3
-IUSE=+mpv +wayland +X debug
-LICENSE=MIT ASL-2.0
+IUSE=+kde debug
+LICENSE=GPL-2 BSD
 PROPERTIES=live
-RDEPEND=X? ( x11-libs/libX11 x11-libs/libxcb ) wayland? ( dev-libs/wayland ) mpv? ( media-video/mpv ) dev-libs/openssl
+RDEPEND=dev-libs/openssl:= dev-libs/wayland media-video/mpv:=[libmpv] x11-libs/libX11 x11-libs/libxcb:= x11-libs/libxkbcommon[X]
 SLOT=0
 _eclasses_=toolchain-funcs	58a918e3a42d0156f010dcfd43725be5	flag-o-matic	fd3558f73f6503093adee69adf41020d	multiprocessing	45d0620f25c2f063ad6276ecd9ed9399	rust	d2da4aa614adc34eea872ca9a6173d0a	rust-toolchain	76468983281b0a7fc167ca224f84ecfd	cargo	f37054abdadccfe8287ecf965ef5748f	desktop	e447b5f77146d69797e9f03ff177f3f1	xdg-utils	42869b3c8d86a70ef3cf75165a395e09	xdg	3ef49a87c52c8b77c476351195dfe575	git-r3	e6c2f983e006e805160436c75a0c1562
-_md5_=40f4ed051361d40d79f888bfccb1ad79
+_md5_=accdc13363329d5ed733bbba9cefc4c8
